@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: notion-capture
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app
+    envVars:
+      - key: NOTION_API_VERSION
+        value: 2025-09-03
+      - key: NOTION_TITLE_PROPERTY
+        value: 할일
+      - key: NOTION_DATE_PROPERTY
+        value: 날짜
+      - key: NOTION_DONE_PROPERTY
+        value: 완료

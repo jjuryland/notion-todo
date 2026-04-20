@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>노션 캡처</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pretendard:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+</head>
+<body>
+  <main class="shell">
+    <section class="card">
+      <p class="eyebrow">Notion Inbox Capture</p>
+      <h1>떠오른 걸 바로 넣기</h1>
+      <p class="intro">분류는 나중에 하고, 지금은 한 줄만 적어서 노션 Inbox로 보내요.</p>
+
+      <form id="captureForm" class="capture-form">
+        <label class="field">
+          <span>내용</span>
+          <textarea
+            id="content"
+            name="content"
+            rows="4"
+            placeholder="예: 병원 예약 전화, 썸네일 템플릿 수정, 책 문장 메모"
+            required
+          ></textarea>
+        </label>
+
+        <label class="field">
+          <span>날짜 (선택)</span>
+          <input id="date" name="date" type="date">
+        </label>
+
+        <button id="submitButton" type="submit">노션 Inbox에 저장</button>
+      </form>
+
+      <p id="statusMessage" class="status-message" aria-live="polite"></p>
+
+      <section class="tips">
+        <h2>추천 사용법</h2>
+        <ul>
+          <li>작은 할 일이어도 그냥 넣기</li>
+          <li>프로젝트인지 아닌지는 나중에 노션에서 판단하기</li>
+          <li>폰에서는 이 페이지를 홈 화면에 추가해서 쓰기</li>
+        </ul>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById("captureForm");
+    const contentInput = document.getElementById("content");
+    const dateInput = document.getElementById("date");
+    const submitButton = document.getElementById("submitButton");
+    const statusMessage = document.getElementById("statusMessage");
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+
+      const payload = {
+        content: contentInput.value.trim(),
+        date: dateInput.value || null,
+      };
+
+      if (!payload.content) {
+        statusMessage.textContent = "내용을 입력해 주세요.";
+        statusMessage.dataset.state = "error";
+        return;
+      }
+
+      submitButton.disabled = true;
+      statusMessage.textContent = "저장 중...";
+      statusMessage.dataset.state = "pending";
+
+      try {
+        const response = await fetch("/capture", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.ok) {
+          throw new Error(result.message || "저장에 실패했어요.");
+        }
+
+        statusMessage.textContent = result.message;
+        statusMessage.dataset.state = "success";
+        form.reset();
+        contentInput.focus();
+      } catch (error) {
+        statusMessage.textContent = error.message;
+        statusMessage.dataset.state = "error";
+      } finally {
+        submitButton.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
